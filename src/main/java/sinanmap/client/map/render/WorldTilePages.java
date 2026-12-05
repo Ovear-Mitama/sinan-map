@@ -310,15 +310,18 @@ public final class WorldTilePages implements Closeable {
 			processed++;
 		}
 		int asked = 0;
-		for (int probe = 0; probe < PAGE_CHUNK_COUNT && asked < ASK_LIMIT; probe++) {
+		for (int probe = 0; probe < PAGE_CHUNK_COUNT && asked < ASK_LIMIT
+				&& page.askedCount < PAGE_CHUNK_COUNT; probe++) {
 			if (colors.isWarmSpent() || !colors.prefetchHasRoom()) {
 				break;
 			}
 			int index = order[page.fillCursor];
 			page.fillCursor = (page.fillCursor + 1) % PAGE_CHUNK_COUNT;
-			if (page.filled[index]) {
+			if (page.filled[index] || page.asked[index]) {
 				continue;
 			}
+			page.asked[index] = true;
+			page.askedCount++;
 			int chunkX = page.pageX * PAGE_CHUNKS + index % PAGE_CHUNKS;
 			int chunkZ = page.pageZ * PAGE_CHUNKS + index / PAGE_CHUNKS;
 			asked++;

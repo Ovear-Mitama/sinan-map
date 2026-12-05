@@ -49,12 +49,20 @@ public final class TilePage {
 
 	int pendingCursor;
 
+	final boolean[] asked = new boolean[CHUNK_COUNT];
+
+	int askedCount;
+
 	void decided(int index) {
 		filled[index] = true;
 	}
 
 	void undecided(int index) {
 		filled[index] = false;
+		if (asked[index]) {
+			asked[index] = false;
+			askedCount--;
+		}
 	}
 
 	void markPendingIfRevealed(int index) {
