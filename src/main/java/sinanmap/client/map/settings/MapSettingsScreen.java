@@ -151,7 +151,7 @@ public final class MapSettingsScreen extends Screen {
 	private static final List<Integer> FILLING_PAGES_STEPS =
 			List.of(MinimapSettings.AUTO, 2, 4, 8, 16, 32);
 	private static final List<Integer> PAGES_PER_FRAME_STEPS =
-			List.of(MinimapSettings.AUTO, 1, 2, 3, 4);
+			List.of(MinimapSettings.AUTO, 1, 2, 4, 6, 8);
 
 	private static final List<Double> HUD_SCALE_STEPS =
 			List.of(-1.0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0);

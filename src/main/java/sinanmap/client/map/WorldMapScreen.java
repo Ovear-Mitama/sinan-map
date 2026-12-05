@@ -114,7 +114,7 @@ public final class WorldMapScreen extends Screen {
 
 	private static final int MAX_LEAF_CREATES_PER_FRAME = 2;
 
-	private static final int MAX_FILL_PASSES_PER_PAGE = 16;
+	private static final int MAX_FILL_PASSES_PER_PAGE = 4;
 
 	private static final double WARM_BUDGET_RATIO = 0.3;
 	private static final double WARM_BUDGET_MIN_MILLIS = 2.5;
@@ -354,6 +354,8 @@ public final class WorldMapScreen extends Screen {
 	private int pageMaxZ = Integer.MIN_VALUE;
 
 	private long[] fillOrder;
+
+	private int fillStartIndex;
 
 	private int fillOrderCenterPageX = Integer.MIN_VALUE;
 	private int fillOrderCenterPageZ = Integer.MIN_VALUE;
@@ -1556,7 +1558,9 @@ public final class WorldMapScreen extends Screen {
 		int maxFillingPerFrame = settings.effectiveFillingPagesPerFrame();
 		int maxFillingPages = settings.effectiveFillingPages();
 		int chunksPerVisit = settings.effectiveChunksPerVisit();
-		for (long cell : fillOrder) {
+		int totalCells = fillOrder.length;
+		for (int step = 0; step < totalCells; step++) {
+			long cell = fillOrder[(fillStartIndex + step) % totalCells];
 			int pageX = (int) (cell >> 32);
 			int pageZ = (int) cell;
 			if (coarse && terrainTier == WorldTilePages.COARSE_TIER_8) {
@@ -1607,6 +1611,9 @@ public final class WorldMapScreen extends Screen {
 			pageNanos += p1 - p0;
 			fillNanos += p2 - p1;
 			uploadNanos += p3 - p2;
+		}
+		if (filledPages > 0 && totalCells > 0) {
+			fillStartIndex = (fillStartIndex + filledPages) % totalCells;
 		}
 		long t4 = System.nanoTime();
 		layoutNanosSum += t1 - t0;
@@ -2047,6 +2054,7 @@ public final class WorldMapScreen extends Screen {
 				Math.min(packColumns * packRows, WorldTilePages.MAX_COARSE_PAGES));
 		fillOrderCenterPageX = centerPageX;
 		fillOrderCenterPageZ = centerPageZ;
+		fillStartIndex = 0;
 	}
 
 	private long[] buildOrder(int originX, int originZ, int columns, int rows,

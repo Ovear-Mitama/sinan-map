@@ -255,6 +255,7 @@ public final class WorldTilePages implements Closeable {
 		int startPaint = page.paintCursor;
 		int processed = 0;
 		int[] order = page.sweepOrder(focusChunkX, focusChunkZ);
+		long waitGiveUp = nearFocus(page) ? WAIT_GIVE_UP_NANOS : FAR_WAIT_GIVE_UP_NANOS;
 		while (page.paintCursor < PAGE_CHUNK_COUNT && processed < limit) {
 			if (colors.isWarmSpent()) {
 				frameBudgetOut++;
@@ -271,7 +272,7 @@ public final class WorldTilePages implements Closeable {
 				if (page.waitIndex != index) {
 					page.waitIndex = index;
 					page.waitSinceNanos = now;
-				} else if (now - page.waitSinceNanos >= WAIT_GIVE_UP_NANOS) {
+				} else if (now - page.waitSinceNanos >= waitGiveUp) {
 					writeChunk(page, index, false);
 					page.decided(index);
 					page.paintCursor++;
@@ -340,6 +341,14 @@ public final class WorldTilePages implements Closeable {
 	private static final int ASK_LIMIT = 256;
 
 	private static final long WAIT_GIVE_UP_NANOS = 1_000_000_000L;
+
+	private static final long FAR_WAIT_GIVE_UP_NANOS = 250_000_000L;
+
+	private boolean nearFocus(TilePage page) {
+		int focusPageX = Math.floorDiv(focusChunkX, PAGE_CHUNKS);
+		int focusPageZ = Math.floorDiv(focusChunkZ, PAGE_CHUNKS);
+		return Math.abs(page.pageX - focusPageX) <= 1 && Math.abs(page.pageZ - focusPageZ) <= 1;
+	}
 
 	public boolean awaitingData(TilePage page) {
 		return started(page) && page.paintCursor < PAGE_CHUNK_COUNT;
