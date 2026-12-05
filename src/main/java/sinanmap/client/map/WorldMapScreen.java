@@ -112,13 +112,13 @@ public final class WorldMapScreen extends Screen {
 
 	private static final int MAX_COARSE_CREATES_PER_FRAME = 2;
 
-	private static final int MAX_LEAF_CREATES_PER_FRAME = 1;
+	private static final int MAX_LEAF_CREATES_PER_FRAME = 2;
 
 	private static final int MAX_FILL_PASSES_PER_PAGE = 16;
 
 	private static final double WARM_BUDGET_RATIO = 0.3;
-	private static final double WARM_BUDGET_MIN_MILLIS = 2.0;
-	private static final double WARM_BUDGET_MAX_MILLIS = 4.0;
+	private static final double WARM_BUDGET_MIN_MILLIS = 2.5;
+	private static final double WARM_BUDGET_MAX_MILLIS = 5.5;
 
 	private static final int BACKGROUND = 0xFF05050A;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
@@ -1976,8 +1976,11 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private static long warmBudgetNanos(double deltaMillis) {
-		double millis = Math.clamp(deltaMillis * WARM_BUDGET_RATIO,
-				WARM_BUDGET_MIN_MILLIS, WARM_BUDGET_MAX_MILLIS);
+		double millis = deltaMillis * WARM_BUDGET_RATIO;
+		if (deltaMillis > 33.0) {
+			millis = Math.min(millis, 3.0);
+		}
+		millis = Math.clamp(millis, WARM_BUDGET_MIN_MILLIS, WARM_BUDGET_MAX_MILLIS);
 		return (long) (millis * 1.0e6);
 	}
 

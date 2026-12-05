@@ -525,9 +525,9 @@ public final class WorldTilePages implements Closeable {
 				|| now - page.paintedAtNanos >= UPLOAD_SETTLE_NANOS;
 	}
 
-	private static final long UPLOAD_BACKFILL_INTERVAL_NANOS = 100_000_000L;
+	private static final long UPLOAD_BACKFILL_INTERVAL_NANOS = 60_000_000L;
 
-	private static final long UPLOAD_SETTLE_NANOS = 250_000_000L;
+	private static final long UPLOAD_SETTLE_NANOS = 120_000_000L;
 
 	public static void drawPage(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int size, int color) {
 		drawPage(graphics, texture, x, y, size, size, color);
