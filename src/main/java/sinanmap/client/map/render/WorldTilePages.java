@@ -252,8 +252,23 @@ public final class WorldTilePages implements Closeable {
 			}
 			int index = SWEEP_ORDER[page.paintCursor];
 			if (!fillOne(page, index)) {
+				long now = System.nanoTime();
+				if (page.waitIndex != index) {
+					page.waitIndex = index;
+					page.waitSinceNanos = now;
+				} else if (now - page.waitSinceNanos >= WAIT_GIVE_UP_NANOS) {
+					writeChunk(page, index, false);
+					page.decided(index);
+					page.paintCursor++;
+					page.clearPending(index);
+					page.waitIndex = -1;
+					frameHoles++;
+					processed++;
+					continue;
+				}
 				break;
 			}
+			page.waitIndex = -1;
 			page.paintCursor++;
 			page.clearPending(index);
 			processed++;
@@ -305,6 +320,8 @@ public final class WorldTilePages implements Closeable {
 	private static final int[] SWEEP_ORDER = TileSweepOrder.pageColumns(PAGE_CHUNKS);
 
 	private static final int ASK_LIMIT = 128;
+
+	private static final long WAIT_GIVE_UP_NANOS = 1_000_000_000L;
 
 	public boolean awaitingData(TilePage page) {
 		return started(page) && page.paintCursor < PAGE_CHUNK_COUNT;
@@ -647,7 +664,7 @@ public final class WorldTilePages implements Closeable {
 		protection.setMinimap(keyLayer(layer), minX, minZ, maxX, maxZ);
 	}
 
-	private static final long RETRY_NANOS = 2_000_000_000L;
+	private static final long RETRY_NANOS = 1_000_000_000L;
 
 	private static final int RETRY_SLICE = 512;
 

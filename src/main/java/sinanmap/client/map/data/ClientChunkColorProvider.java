@@ -559,8 +559,11 @@ public final class ClientChunkColorProvider implements ChunkColorProvider, World
 
 	public boolean isKnownEmpty(int chunkX, int chunkZ) {
 		long key = ChunkColorCache.key(chunkX, chunkZ, LayerSelector.storageLayer(layer));
-		if (prefetchMissing.contains(key) || prefetchUnready.containsKey(key)) {
+		if (prefetchMissing.contains(key)) {
 			return true;
+		}
+		if (prefetchUnready.containsKey(key)) {
+			return false;
 		}
 		if (storage == null || !storage.isKnownAbsent(chunkX, chunkZ, LayerSelector.storageLayer(layer))) {
 			return false;
@@ -1097,7 +1100,7 @@ public final class ClientChunkColorProvider implements ChunkColorProvider, World
 
 	private static final int MAX_UNREADY = 16384;
 
-	private static final long UNREADY_RETRY_NANOS = 8_000_000_000L;
+	private static final long UNREADY_RETRY_NANOS = 500_000_000L;
 
 	private final ConcurrentLinkedQueue<Prefetched> prefetchReady = new ConcurrentLinkedQueue<>();
 

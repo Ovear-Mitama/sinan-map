@@ -33,6 +33,10 @@ public final class TilePage {
 
 	int paintCursor;
 
+	int waitIndex = -1;
+
+	long waitSinceNanos;
+
 	int revealedAt;
 
 	final boolean[] pending = new boolean[CHUNK_COUNT];
