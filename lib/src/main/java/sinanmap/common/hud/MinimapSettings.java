@@ -93,11 +93,11 @@ public final class MinimapSettings {
 	public static final int MIN_CHUNKS_PER_VISIT = 8;
 	public static final int MAX_CHUNKS_PER_VISIT = 256;
 
-	public static final int DEFAULT_FILLING_PAGES = 10;
+	public static final int DEFAULT_FILLING_PAGES = 6;
 	public static final int MIN_FILLING_PAGES = 1;
 	public static final int MAX_FILLING_PAGES = 32;
 
-	public static final int DEFAULT_FILLING_PAGES_PER_FRAME = 4;
+	public static final int DEFAULT_FILLING_PAGES_PER_FRAME = 2;
 	public static final int MIN_FILLING_PAGES_PER_FRAME = 1;
 	public static final int MAX_FILLING_PAGES_PER_FRAME = 8;
 

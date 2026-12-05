@@ -160,6 +160,13 @@ public final class TilePage {
 
 	long paintedAtNanos;
 
+	long firstPaintNanos;
+
+	boolean uploadReady(long now) {
+		return paintCursor >= CHUNK_COUNT || firstPaintNanos != 0L
+				&& now - firstPaintNanos >= 4_000_000_000L;
+	}
+
 	TilePage(TileVariants textures, int layer, int pixelHeight, int pageX, int pageZ) {
 		this.textures = textures;
 		this.layer = layer;

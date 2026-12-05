@@ -531,7 +531,14 @@ public final class WorldTilePages implements Closeable {
 	}
 
 	public boolean upload(TilePage page, boolean wantDay, boolean wantNight) {
+		return upload(page, wantDay, wantNight, false);
+	}
+
+	public boolean upload(TilePage page, boolean wantDay, boolean wantNight, boolean requireComplete) {
 		if (!hasUploadWork(page) || !uploadAllowed(page)) {
+			return false;
+		}
+		if (requireComplete && !page.uploadReady(System.nanoTime())) {
 			return false;
 		}
 		if (page.pendingUpload) {
@@ -619,6 +626,9 @@ public final class WorldTilePages implements Closeable {
 		page.pendingUpload = true;
 		page.backfilled = true;
 		page.paintedAtNanos = System.nanoTime();
+		if (page.firstPaintNanos == 0L) {
+			page.firstPaintNanos = page.paintedAtNanos;
+		}
 		coarseCache.markDirty(page.layer(), page.pageX, page.pageZ, index);
 		page.hasTerrain[index] = hasData;
 		page.painted[index] = hasData;
