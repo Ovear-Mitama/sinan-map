@@ -15,9 +15,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.level.biome.Biome;
 
 import org.joml.Matrix3x2fStack;
 import org.slf4j.Logger;
@@ -61,7 +59,7 @@ public final class MinimapHud {
 
 	private static final float TEXT_SCALE = 0.7F;
 
-	public static final double ZOOM_STEP = 1.15;
+	public static final double ZOOM_STEP = 1.25;
 
 	private static final double MARKER_SCREEN_RATIO = 0.12;
 
@@ -200,16 +198,6 @@ public final class MinimapHud {
 			lastNight = night;
 			showSwitchIcon(night == 1 ? UI_NIGHT_TEXTURE : UI_DAY_TEXTURE, now);
 		}
-		int weather = weatherState();
-		if (lastWeather < 0) {
-			lastWeather = weather;
-		} else if (weather != lastWeather) {
-			lastWeather = weather;
-			if (weather != WEATHER_CLEAR) {
-				showWeatherIcon(weather, now);
-			}
-		}
-
 		colorProvider.refreshLoadedChunks(now);
 		for (long packed : colorProvider.drainChangedChunks()) {
 			tiles.markStale(layer, (int) (packed >> 32), (int) packed);
@@ -345,73 +333,16 @@ public final class MinimapHud {
 
 	private static final int NIGHT_SKY_DARKEN = 4;
 
-	private static final Identifier WEATHER_RAIN_TEXTURE = weatherTexture("weather_rain");
-	private static final Identifier WEATHER_THUNDER_TEXTURE = weatherTexture("weather_thunder");
-	private static final Identifier WEATHER_SNOW_TEXTURE = weatherTexture("weather_snow");
-	private static final int WEATHER_TEXTURE_SIZE = 10;
-	private static final int WEATHER_CLEAR = 0;
-	private static final int WEATHER_RAIN = 1;
-	private static final int WEATHER_THUNDER = 2;
-	private static final int WEATHER_SNOW = 3;
-
-	private static Identifier weatherTexture(String name) {
-		return Identifier.fromNamespaceAndPath(SinanConstants.MOD_ID, name);
-	}
-
 	private Identifier switchTexture;
 	private int switchSourceSize = UI_ICON_SIZE;
 	private long switchStartNanos;
 	private int lastUnderground = -1;
 	private int lastNight = -1;
-	private int lastWeather = -1;
 
 	private void showSwitchIcon(Identifier texture, long now) {
 		switchTexture = texture;
 		switchSourceSize = UI_ICON_SIZE;
 		switchStartNanos = now;
-	}
-
-	private void showWeatherIcon(int weather, long now) {
-		Identifier texture = switch (weather) {
-			case WEATHER_THUNDER -> WEATHER_THUNDER_TEXTURE;
-			case WEATHER_RAIN -> WEATHER_RAIN_TEXTURE;
-			case WEATHER_SNOW -> WEATHER_SNOW_TEXTURE;
-			default -> null;
-		};
-		if (texture == null) {
-			return;
-		}
-		switchTexture = texture;
-		switchSourceSize = WEATHER_TEXTURE_SIZE;
-		switchStartNanos = now;
-	}
-
-	private int weatherState() {
-		Minecraft minecraft = Minecraft.getInstance();
-		ClientLevel level = minecraft.level;
-		LocalPlayer player = minecraft.player;
-		if (level == null || player == null) {
-			return WEATHER_CLEAR;
-		}
-		if (level.getThunderLevel(1.0F) > RAIN_LEVEL_THRESHOLD) {
-			return WEATHER_THUNDER;
-		}
-		if (level.getRainLevel(1.0F) > RAIN_LEVEL_THRESHOLD) {
-			return isSnowingAt(level, player) ? WEATHER_SNOW : WEATHER_RAIN;
-		}
-		return WEATHER_CLEAR;
-	}
-
-	private static final float RAIN_LEVEL_THRESHOLD = 0.35F;
-
-	private static boolean isSnowingAt(ClientLevel level, LocalPlayer player) {
-		try {
-			BlockPos pos = player.blockPosition();
-			return level.getBiome(pos).value().getPrecipitationAt(pos, level.getSeaLevel())
-					== Biome.Precipitation.SNOW;
-		} catch (RuntimeException e) {
-			return false;
-		}
 	}
 
 	private void drawSwitchIcon(GuiGraphicsExtractor graphics, ScreenRect rect, long now) {
