@@ -8,10 +8,6 @@ import net.minecraft.network.chat.Component;
 
 import sinanmap.client.gui.SinanSlider;
 
-/**
- * 挡位滑条（自绘样式，见 {@link SinanSlider}）：<b>最左一挡固定是"自动"</b>，往右依次变大；
- * 拖动时吸附到最近一挡，显示成"标签: 数值（自动）"或"标签: 数值"。
- */
 final class StepSlider<T> extends SinanSlider {
 
 	private final Component label;
@@ -29,13 +25,11 @@ final class StepSlider<T> extends SinanSlider {
 		updateMessage();
 	}
 
-	/** 当前值落在第几挡（值不在挡位上时退到"自动"）。 */
 	private static <T> double normalize(T value, List<T> steps) {
 		int index = Math.max(0, steps.indexOf(value));
 		return steps.size() <= 1 ? 0.0 : index / (double) (steps.size() - 1);
 	}
 
-	/** 拖动位置换算成挡位下标（四舍五入，所以会吸附）。 */
 	private int index() {
 		return Math.clamp((int) Math.round(value * (steps.size() - 1)), 0, steps.size() - 1);
 	}
@@ -47,7 +41,6 @@ final class StepSlider<T> extends SinanSlider {
 
 	@Override
 	protected void applyValue() {
-		// 吸附：把连续位置压回挡位，手柄就不会停在两挡之间
 		value = steps.size() <= 1 ? 0.0 : index() / (double) (steps.size() - 1);
 		onChange.accept(steps.get(index()));
 	}

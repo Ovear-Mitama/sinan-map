@@ -8,15 +8,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/**
- * 服务端 → 客户端：这一批"愿意被看到"的玩家坐标。
- *
- * <p>整批下发而不是逐条增删：列表很短（服务端会按距离裁剪），整批覆盖比维护增量简单得多，
- * 也不会因为丢一个包就留下一个不存在的幽灵头像。空列表就是"现在一个都看不到"。
- */
 public record TrackedPlayersS2C(List<Player> players) implements CustomPacketPayload {
 
-	/** 一条被同步过来的玩家位置。 */
 	public record Player(UUID id, String name, String dimension, double x, double y, double z) {
 	}
 

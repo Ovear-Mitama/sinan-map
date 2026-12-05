@@ -11,12 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import sinanmap.client.map.data.ClientChunkColorProvider;
 
-/**
- * 客户端每次方块变化后，通知地图立刻重采那一块。
- *
- * <p>{@code Level#setBlock} 是客户端所有方块变化的共同入口：自己放/破、附近玩家改、爆炸、
- * 服务端推来的方块更新包最后都走到这里，因此不必区分改动来自哪里。
- */
 @Mixin(Level.class)
 public class LevelBlockChangeMixin {
 

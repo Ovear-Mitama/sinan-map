@@ -7,9 +7,6 @@ import net.minecraft.network.chat.Component;
 
 import sinanmap.client.gui.SinanSlider;
 
-/**
- * 连续数值滑条（自绘样式，见 {@link SinanSlider}）：内部存 0~1，本类换算成真实值。
- */
 final class SettingSlider extends SinanSlider {
 
 	private final Component label;

@@ -1,10 +1,8 @@
 plugins {
-	// Loom 版本固定为发布版，避免 SNAPSHOT 引入不可复现的构建
 	id 'net.fabricmc.fabric-loom' version '1.18.2'
 	id 'maven-publish'
 }
 
-// 版本与依赖版本统一写在 gradle.properties，便于对照 https://fabricmc.net/develop 更新
 def minecraftVersion = project.minecraft_version
 def loaderVersion = project.loader_version
 def fabricApiVersion = project.fabric_api_version
@@ -17,11 +15,9 @@ def shogiVersion = project.shogi_version
 repositories {
 	mavenCentral()
 	maven { url = 'https://maven.terraformersmc.com/releases/' }
-	// 传送石碑兼容用的那几个依赖（Modrinth 官方 Maven）
 	maven { url = 'https://api.modrinth.com/maven' }
 }
 
-// 核心库（源码在 lib/）：编译用它，打包时也把它的类并进模组 jar
 configurations {
 	coreLib
 }
@@ -37,19 +33,14 @@ dependencies {
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-	// 「传送石碑」兼容：只在编译期引用它的 API，运行时有没有装由玩家决定。
-	// 用 mod 版配置（Loom 会把 jar 重映射到开发用命名），普通 compileOnly 会拿到混淆名、编译不过。
 	compileOnly "maven.modrinth:waystones:${waystonesVersion}"
 	compileOnly "maven.modrinth:balm:${balmVersion}"
 	compileOnly "maven.modrinth:shogi:${shogiVersion}"
-	// 开发环境里装上，方便直接进游戏验证"自动添加石碑路径点"。
-	// Shogi 是 Waystones 声明的硬依赖，少一个整个加载都会失败
 	localRuntime "maven.modrinth:waystones:${waystonesVersion}"
 	localRuntime "maven.modrinth:balm:${balmVersion}"
 	localRuntime "maven.modrinth:shogi:${shogiVersion}"
 }
 
-// 纯逻辑在 lib/；这里只留依赖 Minecraft 的网络协议（两个加载器共用）
 sourceSets {
 	main {
 		java.srcDir 'shared/java'
@@ -65,7 +56,6 @@ loom {
 }
 
 java {
-	// Loom 1.18.2 要求 Gradle 本身运行在 JDK 25 上，因此这里只需声明字节码目标版本
 	withSourcesJar()
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
@@ -89,30 +79,24 @@ processResources {
 	}
 }
 
-// 把 Sinan Lib 的类解出来，随模组 jar 一起发布（玩家仍只装一个文件）
 def coreLibFiles = configurations.coreLib.incoming.artifactView { }.files
 def unpackCoreLib = tasks.register('unpackCoreLib', Sync) {
 	from coreLibFiles.collect { zipTree(it) }
 	into layout.buildDirectory.dir('core-lib')
 	exclude 'META-INF/MANIFEST.MF'
 	exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
-	// 文件集合是配置期定下的路径，任务依赖得手动补上，否则会先解压再构建 lib
 	dependsOn gradle.includedBuild('lib').task(':jar')
 }
 
 jar {
 	from unpackCoreLib
-	// rename 闭包在执行期运行，名字要在配置期取好，否则配置缓存会报错
 	def jarNameSuffix = project.name
 	from('LICENSE') {
 		rename { "${it}_${jarNameSuffix}" }
 	}
-	// 产物命名：mod名称-mod版本号-加载器-MC版本（如 sinanmap-26.1.0.1-fabric-26.1.2.jar）。
-	// Loom 1.18 已把重映射并进 jar 任务（不再有独立的 remapJar），所以这里改的就是玩家安装的那个。
 	archiveFileName = "sinanmap-${project.version}-fabric-${project.minecraft_version}.jar"
 }
 
-// configure the maven publication
 publishing {
 	publications {
 		create('mavenJava', MavenPublication) {
@@ -120,11 +104,6 @@ publishing {
 		}
 	}
 
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
 	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
 	}
 }

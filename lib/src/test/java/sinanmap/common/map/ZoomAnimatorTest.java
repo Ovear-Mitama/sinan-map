@@ -77,7 +77,6 @@ class ZoomAnimatorTest {
 	void longFrameDoesNotJumpToTarget() {
 		ZoomAnimator longFrame = new ZoomAnimator(1.0);
 		longFrame.setTarget(0.25);
-		// 重合成一整张贴图会带来几百毫秒的长帧，不封顶的话这一帧就跳到目标值了
 		longFrame.update(500.0);
 
 		ZoomAnimator oneStep = new ZoomAnimator(1.0);
@@ -94,7 +93,6 @@ class ZoomAnimatorTest {
 	void snapCurrentKeepsTarget() {
 		ZoomAnimator animator = new ZoomAnimator(1.0);
 
-		// 切换层级：先拉远到 2 倍，再让动画推回原来那一档
 		animator.snapCurrent(2.0);
 
 		assertEquals(1.0, animator.target(), "目标值不该被过场改掉，否则动画没有终点");
@@ -110,7 +108,6 @@ class ZoomAnimatorTest {
 	void followsChangingTarget() {
 		ZoomAnimator animator = new ZoomAnimator(1.0);
 
-		// 模拟连续滚轮：每帧都改目标
 		for (int i = 0; i < 10; i++) {
 			animator.setTarget(animator.target() / 1.25);
 			animator.update(16.0);

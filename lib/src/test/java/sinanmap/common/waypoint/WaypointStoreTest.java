@@ -83,7 +83,6 @@ class WaypointStoreTest {
 	@Test
 	@DisplayName("旧版本存档里的分类枚举名搬成对应的分组名")
 	void legacyCategoryNamesBecomeGroups() {
-		// 以前第 6 个字段存分类枚举名（HOME/OTHER…），现在存分组名；老存档升上来分组不能丢。
 		String text = "sinanmap-waypoints/2\n"
 				+ "11111111-2222-3333-4444-555555555555|老数据|minecraft:overworld|10.0|20.0|30.0"
 				+ "|HOME|2527416|1|0\n"
@@ -172,7 +171,6 @@ class WaypointStoreTest {
 		assertTrue(parsed.get(0).death(), "死亡标记要能往返");
 		assertEquals(Waypoint.DEATH_COLOR, parsed.get(0).color());
 
-		// 老文件（第 11 个字段还不存在）读出来必须还是普通路径点，其余字段一个都不能坏
 		List<Waypoint> legacy = WaypointStore.parse("sinanmap-waypoints/1\n"
 				+ "11111111-2222-3333-4444-555555555555|老数据|minecraft:overworld|10.0|20.0|30.0"
 				+ "|家|2527416|1|123\n");

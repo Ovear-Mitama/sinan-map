@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 class CenterOutSweepTest {
 
-	/** 把整个遍历收集成坐标列表。 */
 	private static List<int[]> collect(int columns, int rows) {
 		CenterOutSweep sweep = new CenterOutSweep(columns, rows);
 		List<int[]> visited = new ArrayList<>();

@@ -16,10 +16,10 @@ class HeadingTest {
 	@DisplayName("前向向量按 yaw 指向正确方向")
 	void forwardVectorPointsCorrectly() {
 		double[][] expected = {
-				{0.0, 1.0},    // yaw 0 → 正南
-				{-1.0, 0.0},   // yaw 90 → 正西
-				{0.0, -1.0},   // yaw 180 → 正北
-				{1.0, 0.0},    // yaw 270 → 正东
+				{0.0, 1.0},
+				{-1.0, 0.0},
+				{0.0, -1.0},
+				{1.0, 0.0},
 		};
 		float[] yaws = {0.0F, 90.0F, 180.0F, 270.0F};
 

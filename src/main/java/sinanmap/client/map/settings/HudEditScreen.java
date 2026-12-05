@@ -21,36 +21,16 @@ import sinanmap.common.hud.ScreenRect;
 import sinanmap.client.gui.SinanButton;
 import sinanmap.client.map.MinimapHud;
 
-/**
- * HUD 编辑界面（设置里"编辑 HUD"打开）。
- *
- * <p><b>独立成页、不铺底色</b>：位置必须对着真实画面调才准，世界画面直接透出，
- * 小地图画在它真正待着的位置，拖的就是 {@link MinimapHud#renderPreview} 渲染的那一份。
- *
- * <p><b>八个拖点</b>（四角 + 四边中点）：拖角<b>按长宽比</b>同时改宽高，拖边中点只改那一条边、对边不动；
- * 悬停时切换对应的缩放光标。
- */
 public final class HudEditScreen extends Screen {
 
-	/** 拖点命中框的边长。 */
 	private static final int HANDLE_HIT = 9;
-	/** 拖点画出来的小方块边长。 */
 	private static final int HANDLE_SIZE = 5;
 
-	/**
-	 * 斜向缩放光标：{@link CursorTypes} 只有上下/左右/全向这三个，斜向两个按 GLFW 标准光标自建。
-	 *
-	 * <p>id 取 GLFW 的取值：{@code 0x36007} = 左上↔右下（沿对角线调整大小 1）、
-	 * {@code 0x36008} = 右上↔左下（…2）。<b>别写成 0x36006</b>——那一位是"上下缩放"：
-	 * 之前两个 id 整体错了一位（0x36006/0x36007），于是左上/右下角画出来是竖箭头、
-	 * 右上/左下角画成了左上↔右下。
-	 */
 	private static final CursorType RESIZE_NWSE =
 			CursorType.createStandardCursor(0x00036007, "resize_nwse", CursorTypes.RESIZE_ALL);
 	private static final CursorType RESIZE_NESW =
 			CursorType.createStandardCursor(0x00036008, "resize_nesw", CursorTypes.RESIZE_ALL);
 
-	/** 八个拖点：0..3 依次是左上/上/右上/右，4..7 依次是右下/下/左下/左。 */
 	private static final int NW = 0;
 	private static final int N = 1;
 	private static final int NE = 2;
@@ -65,13 +45,10 @@ public final class HudEditScreen extends Screen {
 	private final MinimapHud minimap;
 	private final MinimapSettings settings;
 
-	/** 正在拖哪个拖点（-1 = 没拖）。 */
 	private int draggingHandle = -1;
-	/** 是否正在拖本体（挪位置）。 */
 	private boolean draggingBody;
 	private int grabX;
 	private int grabY;
-	/** 按下那一刻的小地图矩形：缩放都以它为基准，避免逐帧累积误差。 */
 	private ScreenRect dragStart = new ScreenRect(0, 0, 1, 1);
 
 	public HudEditScreen(@Nullable Screen parent, MinimapHud minimap, MinimapSettings settings) {
@@ -85,20 +62,17 @@ public final class HudEditScreen extends Screen {
 	protected void init() {
 		draggingHandle = -1;
 		draggingBody = false;
-		// 宽高不放滑条，改用方向键微调，见 #keyPressed
 		addRenderableWidget(new SinanButton(this.width / 2 - 45, this.height - 24, 90, 20,
 				Component.translatable("screen.sinanmap.minimap_settings.done")
 						.withColor(COLOR_CONFIRM),
 				this::onClose));
 	}
 
-	/** 小地图这一帧真正的矩形（与 HUD 用的是同一套计算）。 */
 	private ScreenRect minimapRect() {
 		return MinimapLayout.compute(settings.anchor(), settings.offsetX(), settings.offsetY(),
 				settings.width(), settings.height(), width, height);
 	}
 
-	/** 第 {@code handle} 个拖点的中心。 */
 	private int handleX(int handle, ScreenRect rect) {
 		return switch (handle) {
 			case NW, W, SW -> rect.x();
@@ -115,7 +89,6 @@ public final class HudEditScreen extends Screen {
 		};
 	}
 
-	/** 光标落在哪个拖点上（-1 = 没有）。 */
 	private int handleAt(double mouseX, double mouseY, ScreenRect rect) {
 		for (int handle = 0; handle < HANDLE_COUNT; handle++) {
 			int hx = handleX(handle, rect) - HANDLE_HIT / 2;
@@ -127,11 +100,8 @@ public final class HudEditScreen extends Screen {
 		return -1;
 	}
 
-	/** 拖点对应的鼠标样式：角是斜向缩放，左右边是水平、上下边是垂直。 */
 	private static CursorType cursorFor(int handle) {
 		return switch (handle) {
-			// 左上/右下 = "沿对角线调整大小 1"（↖↘），右上/左下 = "…2"（↗↙）。
-			// 样式由上面两个常量的 GLFW id 决定，见那里的说明（之前错了一位，画出来是反的）
 			case NW, SE -> RESIZE_NWSE;
 			case NE, SW -> RESIZE_NESW;
 			case W, E -> CursorTypes.RESIZE_EW;
@@ -141,11 +111,9 @@ public final class HudEditScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		// 不铺底色，世界画面直接透出
 		minimap.renderPreview(graphics, DeltaTracker.ZERO);
 
 		ScreenRect rect = minimapRect();
-		// 一圈提示边框
 		graphics.fill(rect.x() - 1, rect.y() - 1, rect.x() + rect.width() + 1, rect.y(), FRAME_COLOR);
 		graphics.fill(rect.x() - 1, rect.y() + rect.height(), rect.x() + rect.width() + 1,
 				rect.y() + rect.height() + 1, FRAME_COLOR);
@@ -167,7 +135,6 @@ public final class HudEditScreen extends Screen {
 		drawHint(graphics);
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-		// 鼠标样式最后设（一帧里最后一次请求生效）
 		if (draggingHandle >= 0) {
 			graphics.requestCursor(cursorFor(draggingHandle));
 		} else if (hoveredHandle >= 0) {
@@ -175,7 +142,6 @@ public final class HudEditScreen extends Screen {
 		}
 	}
 
-	/** 顶部提示条：告诉玩家"拖哪儿改什么"，以及当前尺寸。 */
 	private void drawHint(GuiGraphicsExtractor graphics) {
 		Component hint = Component.translatable("screen.sinanmap.hud_edit.hint");
 		Component size = Component.translatable("screen.sinanmap.hud_edit.size",
@@ -225,10 +191,6 @@ public final class HudEditScreen extends Screen {
 		return super.mouseDragged(event, dragX, dragY);
 	}
 
-	/**
-	 * 按拖点把矩形改到新的大小：<b>角</b>——对角那个角固定不动，宽高<b>按原来的比例</b>一起变（比例由横向位移驱动）；
-	 * <b>边中点</b>——只改那一条边，对边固定。
-	 */
 	private void resizeFromHandle(int handle, double mouseX, double mouseY) {
 		double x = dragStart.x();
 		double y = dragStart.y();
@@ -281,7 +243,6 @@ public final class HudEditScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-		// 滚轮微调大小：拖动是粗调，滚轮用来"再大一点点"
 		if (vertical == 0.0) {
 			return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
 		}
@@ -291,9 +252,6 @@ public final class HudEditScreen extends Screen {
 		return true;
 	}
 
-	/**
-	 * 方向键微调：按一下小地图挪 1 像素。挪位置仍走 {@link #moveTo}，会按当前所在半边自动吸附到最近的角。
-	 */
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		ScreenRect rect = minimapRect();
@@ -312,12 +270,6 @@ public final class HudEditScreen extends Screen {
 		return true;
 	}
 
-	/**
-	 * 把左上角挪到 {@code (realX, realY)}。
-	 *
-	 * <p>小地图只有"吸附到某个角 + 一个偏移"这套表示（见 {@link MinimapLayout}）：按中心落在屏幕哪半边决定吸到哪个角，
-	 * 再把落点折成该角下的偏移量。
-	 */
 	private void moveTo(double realX, double realY) {
 		int w = settings.width();
 		int h = settings.height();
@@ -343,10 +295,8 @@ public final class HudEditScreen extends Screen {
 		Minecraft.getInstance().setScreen(parent);
 	}
 
-	/** 边框颜色：淡白，压在任何地形上都看得见。 */
 	private static final int FRAME_COLOR = 0xC0FFFFFF;
 
-	/** "完成"按钮的文字色（与设置界面同一套绿色）。 */
 	private static final int COLOR_CONFIRM = 0xFFB7F3C8;
 
 	private static boolean inside(double mouseX, double mouseY, int x, int y, int w, int h) {

@@ -18,21 +18,12 @@ import sinanmap.common.net.TrackedPlayersS2C;
 import sinanmap.common.net.WorldInfoS2C;
 import sinanmap.server.SinanServer;
 
-/**
- * Fabric 入口：<b>双端都加载</b>。
- *
- * <p>{@code fabric.mod.json} 的 {@code environment} 是 {@code *}——服务端的两个可选增强
- * （世界标识、玩家位置同步）需要专用服务器也装上；不装照样能玩，客户端会自动降级成
- * 纯本地模式。因此这里的 {@link #onInitialize()} 里<b>一个客户端类都不能碰</b>，
- * 客户端的东西全归 {@link #onInitializeClient()}。
- */
 public final class SinanFabric implements ModInitializer, ClientModInitializer {
 
 	public static final Logger LOGGER = LoggerFactory.getLogger(SinanConstants.MOD_ID);
 
 	@Override
 	public void onInitialize() {
-		// 包类型必须在两端都注册：只注册一侧的话，另一侧收到包会因为"未知类型"直接断连
 		PayloadTypeRegistry.serverboundPlay().register(HelloC2S.TYPE, HelloC2S.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(WorldInfoS2C.TYPE, WorldInfoS2C.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TrackedPlayersS2C.TYPE, TrackedPlayersS2C.STREAM_CODEC);

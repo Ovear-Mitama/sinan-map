@@ -51,7 +51,6 @@ class ChunkRecordTest {
 	@Test
 	@DisplayName("水面只吸收一部分地形明暗：不会黑一块亮一块")
 	void flatSheetColumnsIgnoreSlope() {
-		// 流体层列按 WATER_RELIEF 只吸收一部分地形明暗，海底的起伏不会被照单全收
 		assertTrue(spread(sawtoothRecord(true)) * 2 < spread(sawtoothRecord(false)),
 				"水面的明暗起伏应明显小于普通地形，当前 " + spread(sawtoothRecord(true))
 						+ " vs " + spread(sawtoothRecord(false)));
@@ -72,7 +71,6 @@ class ChunkRecordTest {
 		assertTrue(waterDelta < landDelta, "水面的起伏要明显小于地形本身，否则水面像一块起伏的布");
 	}
 
-	/** 整块都是"平铺的流体层"（水），见 {@link ChunkRecord#FLAG_FLAT_SHEET}。 */
 	private static ChunkRecord flatSheetRecord(int rgb, int height, int skyLight, int blockLight) {
 		ChunkRecord record = new ChunkRecord();
 		for (int i = 0; i < ChunkRecord.COLUMNS; i++) {
@@ -82,7 +80,6 @@ class ChunkRecordTest {
 		return record;
 	}
 
-	/** 沿 X 的高低锯齿；{@code flatSheet} 为真时整块标成平铺的流体层（水）。 */
 	private static ChunkRecord sawtoothRecord(boolean flatSheet) {
 		ChunkRecord record = new ChunkRecord();
 		for (int z = 0; z < ChunkRecord.CHUNK_SIZE; z++) {
@@ -95,7 +92,6 @@ class ChunkRecordTest {
 		return record;
 	}
 
-	/** 一行里最大与最小的亮度差，用来衡量"起伏"。 */
 	private static int spread(ChunkRecord record) {
 		int[] colors = record.toColors(REFERENCE_Y, 0);
 		int min = Integer.MAX_VALUE;
@@ -126,7 +122,6 @@ class ChunkRecordTest {
 
 		int[] colors = record.toColors(REFERENCE_Y, 0);
 
-		// 高度等于参考高度、坡度为 0、满光照时三项乘积恰为 1.0
 		assertEquals(0xFF8899AA, colors[0]);
 	}
 
@@ -167,8 +162,6 @@ class ChunkRecordTest {
 	@Test
 	@DisplayName("两条记录交错着色互不干扰（着色用的临时数组是共用的）")
 	void toColorsIsStableAcrossInterleavedRecords() {
-		// 逐列系数与光照中间量是 static（每条记录各留一份要白搭 4 KB），交错着色时必须各算各的：
-		// 只要有一次忘了整体覆盖，结果就会串。
 		ChunkRecord first = flatRecord(0xFF0000, REFERENCE_Y, 15, 0);
 		ChunkRecord second = flatRecord(0x00FF00, REFERENCE_Y - 30, 3, 0);
 
@@ -182,7 +175,6 @@ class ChunkRecordTest {
 	@Test
 	@DisplayName("区块最外一圈沿用内部列的明暗：边界处不再出现一条明暗缝")
 	void chunkEdgesDoNotShowASeam() {
-		// 沿 X 做斜坡让坡面明暗非平凡；本色与光照处处一致，相邻列亮度不同只可能来自坡面系数。
 		ChunkRecord record = new ChunkRecord();
 		for (int z = 0; z < ChunkRecord.CHUNK_SIZE; z++) {
 			for (int x = 0; x < ChunkRecord.CHUNK_SIZE; x++) {
@@ -192,7 +184,6 @@ class ChunkRecordTest {
 
 		int[] colors = record.toColors(REFERENCE_Y, 0);
 
-		// 边界列缺西侧邻居，按"没有落差"直接算会与相邻内部列差一档，连起来正是网格状明暗缝。
 		int naiveEdge = SurfaceShading.shade(0x808080, REFERENCE_Y, REFERENCE_Y, 15,
 				REFERENCE_Y, REFERENCE_Y);
 		int interior = SurfaceShading.shade(0x808080, REFERENCE_Y + 1, REFERENCE_Y, 15,
@@ -207,7 +198,6 @@ class ChunkRecordTest {
 	void nightIsDarkEnoughForLightsToStandOut() {
 		int[] noon = flatRecord(0xFFFFFF, REFERENCE_Y, 15, 0).toColors(REFERENCE_Y, 0);
 		int[] night = flatRecord(0xFFFFFF, REFERENCE_Y, 15, 0).toColors(REFERENCE_Y, 11);
-		// 同一列的方块光（火把附近）：夜里几乎保持满亮
 		int[] lit = flatRecord(0xFFFFFF, REFERENCE_Y, 15, 14).toColors(REFERENCE_Y, 11);
 
 		double ratio = luminance(night[0]) / (double) luminance(noon[0]);
@@ -237,7 +227,6 @@ class ChunkRecordTest {
 		assertEquals(3, record.skyLight(2));
 		assertEquals(12, record.blockLight(2));
 
-		// 天空光/方块光是 0..15，越界要被夹住，且不能溢出到相邻字段
 		record.setColumn(3, 0x010203, 0, 99, -5);
 		assertEquals(15, record.skyLight(3));
 		assertEquals(0, record.blockLight(3));
@@ -249,13 +238,12 @@ class ChunkRecordTest {
 	@DisplayName("落盘字节与打包前逐字节一致：旧存档天然可读，无需递增格式版本")
 	void encodeKeepsTheOriginalByteLayout() {
 		ChunkRecord record = new ChunkRecord();
-		record.setColumn(0, 0x112233, -64, 7, 9); // 高度 -64 → 0xFFC0
-		record.setEmissive(0, true); // 标志位 = FLAG_EMISSIVE = 2
+		record.setColumn(0, 0x112233, -64, 7, 9);
+		record.setEmissive(0, true);
 
 		byte[] buffer = new byte[ChunkRecord.BYTES];
 		record.encode(buffer, 0);
 
-		// 本色 R/G/B、高度高/低、天空光、方块光、标志，逐字节与旧格式相同
 		assertArrayEquals(new byte[] {0x11, 0x22, 0x33, (byte) 0xFF, (byte) 0xC0, 7, 9, 2},
 				Arrays.copyOf(buffer, 8));
 		assertEquals(2048, ChunkRecord.BYTES, "每列仍是 8 字节");
@@ -267,7 +255,7 @@ class ChunkRecordTest {
 		ChunkRecord original = new ChunkRecord();
 		for (int i = 0; i < ChunkRecord.COLUMNS; i++) {
 			if (i % 5 == 0) {
-				original.setNoData(i); // 空列：整列清空并置位
+				original.setNoData(i);
 			} else {
 				original.setColumn(i, 0x112233 + i, 300 - i, i % 16, 15 - i % 16);
 				original.setFlatSheet(i, i % 2 == 0);
@@ -302,7 +290,6 @@ class ChunkRecordTest {
 		}
 		assertTrue(first.sameContent(second), "同一份输入必须判为相同");
 
-		// 两份都跑过着色：共用的 static 暂存数组里留着各自的中间量，但不该影响判定
 		first.toColors(REFERENCE_Y, 0);
 		second.toColors(REFERENCE_Y, 11);
 		assertTrue(first.sameContent(second), "着色用的临时数组不算数据");
@@ -320,9 +307,6 @@ class ChunkRecordTest {
 	@Test
 	@DisplayName("逐像素等价：同一份输入，着色结果稳定（golden 值随自发光取样起伏的改动更新过）")
 	void toColorsIsPixelIdenticalToPreChange() {
-		// golden 值由"每列五个独立数组"的实现生成，覆盖负高度、超 255 高度、自发光、水、无数据。
-		// 第二十八批给自发光方块（岩浆）加了"只含地形起伏、不含光照"的系数（见 SurfaceShading#reliefFactor），
-		// 自发光列的着色结果随之变化，这里的 golden 值已按新实现重新生成。
 		ChunkRecord record = goldenRecord();
 
 		int[] day = record.toColors(REFERENCE_Y, 0);
@@ -335,7 +319,6 @@ class ChunkRecordTest {
 		assertEquals(845582080, Arrays.hashCode(record.toColors(80, 4)), "另一参考高度也一致");
 	}
 
-	/** 确定性地造一块覆盖各种边界的区块：负高度、超 255 高度、自发光、水、无数据。 */
 	private static ChunkRecord goldenRecord() {
 		ChunkRecord record = new ChunkRecord();
 		Random random = new Random(20240927L);
@@ -345,7 +328,7 @@ class ChunkRecordTest {
 				continue;
 			}
 			int rgb = random.nextInt(0x1000000);
-			int height = -64 + random.nextInt(385); // 世界高度 -64..320
+			int height = -64 + random.nextInt(385);
 			record.setColumn(i, rgb, height, random.nextInt(16), random.nextInt(16));
 			record.setFlatSheet(i, random.nextBoolean());
 			record.setEmissive(i, random.nextBoolean());

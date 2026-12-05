@@ -130,7 +130,6 @@ class RegionStoreTest {
 	void staleVersionIsIgnored(@TempDir Path directory) throws IOException {
 		Path path = RegionStore.pathFor(directory, 0, 0);
 
-		// 手工造一个魔数正确但版本为 1 的旧文件，且位图声称第 0 个槽位有数据
 		byte[] stale = new byte[512];
 		stale[0] = 0x53;
 		stale[1] = 0x4E;
@@ -178,7 +177,6 @@ class RegionStoreTest {
 					store.write(x, z, record(0x336699));
 				}
 			}
-			// 压完还得原样读得回来
 			assertEquals(0x336699, store.read(7, 9).rgb(0));
 			assertEquals(REFERENCE_Y, store.read(7, 9).height(0));
 		}
@@ -194,7 +192,6 @@ class RegionStoreTest {
 		try (RegionStore writer = new RegionStore(path)) {
 			writer.write(0, 0, record(0x123456));
 		}
-		// 索引表（16 + 每块 8 字节）留着，把后面那一段数据截掉一大半：解压必然拿不到完整一条
 		int headerSize = 16 + RegionStore.REGION_CHUNKS * RegionStore.REGION_CHUNKS * 8;
 		byte[] full = Files.readAllBytes(path);
 		assertTrue(full.length > headerSize + 8, "前置条件：文件里确实有数据区");
@@ -234,7 +231,6 @@ class RegionStoreTest {
 	@DisplayName("先读后写：索引表缓存不会把刚写进去的数据否掉")
 	void writeAfterFailedReadIsVisible(@TempDir Path directory) throws IOException {
 		try (RegionStore store = new RegionStore(RegionStore.pathFor(directory, 0, 0))) {
-			// 这一次读会把"头部不可用"缓存下来，写入时必须同步更新这份缓存
 			assertNull(store.read(1, 1), "文件还不存在");
 
 			store.write(1, 1, record(0x654321));
@@ -252,8 +248,6 @@ class RegionStoreTest {
 			writer.write(0, 0, record(0x111111));
 			assertTrue(reader.hasRecord(0, 0), "读过头部之后应能看到已有的区块");
 
-			// 模拟"玩家走开又回来"：同一区域文件里又写了新区块，
-			// 而读取侧的索引表还是写入前的快照
 			writer.write(1, 0, record(0x222222));
 			assertFalse(reader.hasRecord(1, 0), "未失效前读取侧看不到后写入的区块，这正是黑块的来源");
 

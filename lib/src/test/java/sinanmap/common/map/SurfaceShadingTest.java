@@ -33,7 +33,6 @@ class SurfaceShadingTest {
 			assertEquals(7, value, "均匀的光照场不该被改变");
 		}
 
-		// 左半 0、右半 15 的一条硬边
 		int[] step = new int[size * size];
 		for (int z = 0; z < size; z++) {
 			for (int x = 0; x < size; x++) {

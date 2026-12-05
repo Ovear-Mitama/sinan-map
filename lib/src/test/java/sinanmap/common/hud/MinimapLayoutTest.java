@@ -60,7 +60,6 @@ class MinimapLayoutTest {
 	void hugeOffsetStaysOnScreen() {
 		ScreenRect rect = MinimapLayout.compute(ScreenAnchor.BOTTOM_RIGHT, 100000, 100000, 160, 110, SCREEN_W, SCREEN_H);
 
-		// 偏移被钳位到屏幕内，而不是原样生效导致整块跑到屏幕外
 		assertTrue(rect.x() >= 0, "x 不应为负");
 		assertTrue(rect.y() >= 0, "y 不应为负");
 		assertTrue(rect.right() <= SCREEN_W, "右边缘不应超出屏幕");

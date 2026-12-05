@@ -22,7 +22,6 @@ class TextureAverageTest {
 
 		int result = TextureAverage.average(pixels);
 
-		// 灰色没有色相可去，只有整体亮度系数在起作用：略提亮，但不能明显跳亮一大截
 		assertTrue(rgb(result) >= 0x808080, "柔和化应整体略提亮，当前为 " + Integer.toHexString(rgb(result)));
 		assertTrue(rgb(result) <= 0x909090, "提亮幅度应很小，不该跳亮一大截");
 		assertEquals(0, saturation(rgb(result)), "中性灰不该被染上色相");
@@ -47,7 +46,6 @@ class TextureAverageTest {
 	@Test
 	@DisplayName("发光方块：两极分布时取到的是明亮那一档，且比普通平均明显更亮")
 	void emissivePicksTheBrightHalf() {
-		// 模拟熔岩：一半暗色渣壳、一半明亮熔体
 		int crust = OPAQUE | 0x4A1E00;
 		int melt = OPAQUE | 0xFF9A2E;
 		int[] pixels = {crust, crust, melt, melt};
@@ -56,7 +54,6 @@ class TextureAverageTest {
 
 		assertTrue(TextureAverage.luminance(emissive) > TextureAverage.luminance(melt),
 				"应取到熔体那一档并再提亮");
-		// 普通平均本身也会被柔和化提亮，所以这里比的是"明显更亮"而不是成倍
 		assertTrue(TextureAverage.luminance(emissive) > TextureAverage.luminance(TextureAverage.average(pixels)) * 1.5,
 				"应比普通平均明显更亮");
 	}
@@ -80,7 +77,6 @@ class TextureAverageTest {
 	@Test
 	@DisplayName("发光方块：明暗连续的贴图也取偏亮的一档，而不是整张的平均")
 	void emissiveHandlesGradient() {
-		// 亮度从暗到亮连续过渡
 		int[] pixels = new int[100];
 		for (int i = 0; i < pixels.length; i++) {
 			int level = i * 255 / (pixels.length - 1);
@@ -89,7 +85,6 @@ class TextureAverageTest {
 
 		int result = TextureAverage.averageBrightest(pixels);
 
-		// 分位线切在偏亮一侧，取到的不该只是整张的均值，更不该比普通取色还暗
 		assertTrue(rgb(result) > 0xA0A0A0, "应取到偏亮的一档，当前为 " + Integer.toHexString(rgb(result)));
 		assertTrue(rgb(result) >= rgb(TextureAverage.average(pixels)), "发光取色不应比普通平均还暗");
 	}
@@ -102,11 +97,9 @@ class TextureAverageTest {
 
 		int result = TextureAverage.average(pixels);
 
-		// 去饱和会把最鲜艳的橙往灰里收
 		assertTrue(saturation(result) < saturation(0xFF8D22), "普通方块应被去饱和");
 	}
 
-	/** 粗略的"鲜艳度"：最大通道与最小通道之差。 */
 	private static int saturation(int rgb) {
 		int red = (rgb >> 16) & 0xFF;
 		int green = (rgb >> 8) & 0xFF;
