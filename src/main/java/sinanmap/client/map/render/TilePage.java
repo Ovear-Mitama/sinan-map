@@ -1,5 +1,7 @@
 package sinanmap.client.map.render;
 
+import sinanmap.common.map.CenterOutSweep;
+
 public final class TilePage {
 
 	final TileVariants textures;
@@ -33,6 +35,8 @@ public final class TilePage {
 
 	int paintCursor;
 
+	int[] sweepOrder;
+
 	int waitIndex = -1;
 
 	long waitSinceNanos;
@@ -53,15 +57,41 @@ public final class TilePage {
 		filled[index] = false;
 	}
 
-	static int positionOf(int index) {
-		return index % WorldTilePages.PAGE_CHUNKS * WorldTilePages.PAGE_CHUNKS
-				+ index / WorldTilePages.PAGE_CHUNKS;
-	}
-
 	void markPendingIfRevealed(int index) {
-		if (positionOf(index) < paintCursor) {
+		if (filled[index]) {
 			markPending(index);
 		}
+	}
+
+	int paintDistanceOf(int index) {
+		if (sweepOrder == null) {
+			return -1;
+		}
+		for (int i = paintCursor; i < CHUNK_COUNT; i++) {
+			if (sweepOrder[i] == index) {
+				return i - paintCursor;
+			}
+		}
+		return -1;
+	}
+
+	int[] sweepOrder(int focusChunkX, int focusChunkZ) {
+		if (sweepOrder == null) {
+			int side = WorldTilePages.PAGE_CHUNKS;
+			int localX = Math.clamp(focusChunkX - pageX * side, 0, side - 1);
+			int localZ = Math.clamp(focusChunkZ - pageZ * side, 0, side - 1);
+			CenterOutSweep sweep = new CenterOutSweep(side, side, localX, localZ);
+			int[] order = new int[CHUNK_COUNT];
+			int at = 0;
+			while (sweep.hasNext() && at < order.length) {
+				if (sweep.inRange()) {
+					order[at++] = sweep.y() * side + sweep.x();
+				}
+				sweep.advance();
+			}
+			sweepOrder = order;
+		}
+		return sweepOrder;
 	}
 
 	boolean revealReady() {

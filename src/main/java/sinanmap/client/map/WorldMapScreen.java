@@ -108,7 +108,7 @@ public final class WorldMapScreen extends Screen {
 
 	private static final double INERTIA_MIN_PIXELS_PER_SECOND = 0.75;
 
-	private static final int MAX_UPLOADS_PER_FRAME = 1;
+	private static final int MAX_UPLOADS_PER_FRAME = 2;
 
 	private static final int MAX_COARSE_CREATES_PER_FRAME = 2;
 
@@ -1496,6 +1496,12 @@ public final class WorldMapScreen extends Screen {
 		int centerPageZ = playerNearCenter ? playerPageZ : viewCenterPageZ;
 		if (fillOrder == null || centerPageX != fillOrderCenterPageX || centerPageZ != fillOrderCenterPageZ) {
 			rebuildFillOrders(centerPageX, centerPageZ);
+		}
+		if (playerNearCenter) {
+			tiles.setFocusChunk(playerChunkX(), playerChunkZ());
+		} else {
+			tiles.setFocusChunk(centerPageX * WorldTilePages.PAGE_CHUNKS + WorldTilePages.PAGE_CHUNKS / 2,
+					centerPageZ * WorldTilePages.PAGE_CHUNKS + WorldTilePages.PAGE_CHUNKS / 2);
 		}
 		long t3 = System.nanoTime();
 

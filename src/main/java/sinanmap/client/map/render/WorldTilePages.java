@@ -60,6 +60,10 @@ public final class WorldTilePages implements Closeable {
 
 	private static final int UNEXPLORED = 0;
 
+	private int focusChunkX;
+
+	private int focusChunkZ;
+
 	private final ClientChunkColorProvider colors;
 
 	private final Map<Long, TilePage> resident = new LinkedHashMap<>(64, 0.75F, true);
@@ -211,6 +215,11 @@ public final class WorldTilePages implements Closeable {
 		return page;
 	}
 
+	public void setFocusChunk(int chunkX, int chunkZ) {
+		focusChunkX = chunkX;
+		focusChunkZ = chunkZ;
+	}
+
 	public boolean contains(int layer, int pageX, int pageZ) {
 		long key = key(layer, 0, pageX, pageZ);
 		return resident.containsKey(key) || cold.containsKey(key);
@@ -245,12 +254,18 @@ public final class WorldTilePages implements Closeable {
 		int startAsk = page.fillCursor;
 		int startPaint = page.paintCursor;
 		int processed = 0;
+		int[] order = page.sweepOrder(focusChunkX, focusChunkZ);
 		while (page.paintCursor < PAGE_CHUNK_COUNT && processed < limit) {
 			if (colors.isWarmSpent()) {
 				frameBudgetOut++;
 				break;
 			}
-			int index = SWEEP_ORDER[page.paintCursor];
+			int index = order[page.paintCursor];
+			if (page.filled[index]) {
+				page.clearPending(index);
+				page.paintCursor++;
+				continue;
+			}
 			if (!fillOne(page, index)) {
 				long now = System.nanoTime();
 				if (page.waitIndex != index) {
@@ -299,7 +314,7 @@ public final class WorldTilePages implements Closeable {
 			if (colors.isWarmSpent() || !colors.prefetchHasRoom()) {
 				break;
 			}
-			int index = SWEEP_ORDER[page.fillCursor];
+			int index = order[page.fillCursor];
 			page.fillCursor = (page.fillCursor + 1) % PAGE_CHUNK_COUNT;
 			if (page.filled[index]) {
 				continue;
@@ -319,7 +334,7 @@ public final class WorldTilePages implements Closeable {
 
 	private static final int[] SWEEP_ORDER = TileSweepOrder.pageColumns(PAGE_CHUNKS);
 
-	private static final int ASK_LIMIT = 128;
+	private static final int ASK_LIMIT = 256;
 
 	private static final long WAIT_GIVE_UP_NANOS = 1_000_000_000L;
 

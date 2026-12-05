@@ -491,6 +491,7 @@ public final class MinimapHud {
 		}
 
 		tiles.setMinimapProtectedRange(layer, viewMinPageX, viewMinPageZ, viewMaxPageX, viewMaxPageZ);
+		tiles.setFocusChunk(centerChunkX, centerChunkZ);
 		int nightAlpha = (int) Math.round(colorProvider.skyDarkenFraction() * 255.0);
 		boolean wantDay = nightAlpha < 255;
 		boolean wantNight = nightAlpha > 0;

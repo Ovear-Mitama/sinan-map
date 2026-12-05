@@ -356,7 +356,7 @@ final class CoarseTileCache {
 						continue;
 					}
 				} else {
-					int ahead = TilePage.positionOf(leafIndex) - finer.paintCursor;
+					int ahead = finer.paintDistanceOf(leafIndex);
 					deferToFiner = ahead >= 0 && ahead <= DEFER_LOOKAHEAD;
 				}
 			} else {

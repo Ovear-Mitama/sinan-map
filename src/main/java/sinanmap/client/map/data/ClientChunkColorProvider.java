@@ -1104,7 +1104,7 @@ public final class ClientChunkColorProvider implements ChunkColorProvider, World
 
 	private final ConcurrentLinkedQueue<Prefetched> prefetchReady = new ConcurrentLinkedQueue<>();
 
-	private static final int MAX_PREFETCH_QUEUE = 256;
+	private static final int MAX_PREFETCH_QUEUE = 768;
 
 
 	private static final int MAX_CAVE_SCAN_PER_PUMP = 32;
