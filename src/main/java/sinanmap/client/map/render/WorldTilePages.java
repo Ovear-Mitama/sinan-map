@@ -53,7 +53,7 @@ public final class WorldTilePages implements Closeable {
 			if (size() <= capacity) {
 				return false;
 			}
-			eldest.getValue().textures().close();
+			texturePool.deferClose(eldest.getValue().textures());
 			return true;
 		}
 	};
@@ -209,6 +209,11 @@ public final class WorldTilePages implements Closeable {
 			refreshCaveHeight(page, layer);
 		}
 		return page;
+	}
+
+	public boolean contains(int layer, int pageX, int pageZ) {
+		long key = key(layer, 0, pageX, pageZ);
+		return resident.containsKey(key) || cold.containsKey(key);
 	}
 
 	private static int keyLayer(int layer) {
@@ -609,7 +614,7 @@ public final class WorldTilePages implements Closeable {
 				page.releaseGpu();
 				cold.put(entry.getKey(), page);
 			} else {
-				page.textures().close();
+				texturePool.deferClose(page.textures());
 			}
 		}
 	}

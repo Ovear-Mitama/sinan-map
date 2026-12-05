@@ -108,13 +108,17 @@ public final class WorldMapScreen extends Screen {
 
 	private static final double INERTIA_MIN_PIXELS_PER_SECOND = 0.75;
 
-	private static final int MAX_UPLOADS_PER_FRAME = 2;
+	private static final int MAX_UPLOADS_PER_FRAME = 1;
 
 	private static final int MAX_COARSE_CREATES_PER_FRAME = 2;
 
+	private static final int MAX_LEAF_CREATES_PER_FRAME = 1;
+
+	private static final int MAX_FILL_PASSES_PER_PAGE = 16;
+
 	private static final double WARM_BUDGET_RATIO = 0.3;
-	private static final double WARM_BUDGET_MIN_MILLIS = 2.5;
-	private static final double WARM_BUDGET_MAX_MILLIS = 7.0;
+	private static final double WARM_BUDGET_MIN_MILLIS = 2.0;
+	private static final double WARM_BUDGET_MAX_MILLIS = 4.0;
 
 	private static final int BACKGROUND = 0xFF05050A;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
@@ -360,6 +364,8 @@ public final class WorldMapScreen extends Screen {
 
 	private int uploadsThisFrame;
 
+	private int leafCreatesThisFrame;
+
 	private int lastLayer = Integer.MAX_VALUE;
 
 	private int currentLayer = LayerSelector.SURFACE;
@@ -449,6 +455,7 @@ public final class WorldMapScreen extends Screen {
 
 		ensureLevel();
 	uploadsThisFrame = 0;
+	leafCreatesThisFrame = 0;
 	colorProvider.beginFrameIfStale(lastSeenFrameSerial);
 	lastSeenFrameSerial = colorProvider.frameSerial();
 	long frameStartNanos = System.nanoTime();
@@ -1553,7 +1560,16 @@ public final class WorldMapScreen extends Screen {
 				continue;
 			}
 			long p0 = System.nanoTime();
-			TilePage page = tiles.page(currentLayer, pageX, pageZ);
+			TilePage page = tiles.find(currentLayer, pageX, pageZ);
+			if (page == null) {
+				if (!tiles.contains(currentLayer, pageX, pageZ)) {
+					if (leafCreatesThisFrame >= MAX_LEAF_CREATES_PER_FRAME) {
+						continue;
+					}
+					leafCreatesThisFrame++;
+				}
+				page = tiles.page(currentLayer, pageX, pageZ);
+			}
 			long p1 = System.nanoTime();
 			boolean warmSpent = colorProvider.isWarmSpent();
 			if (warmSpent) {
@@ -1562,7 +1578,17 @@ public final class WorldMapScreen extends Screen {
 			if (terrainTier != WorldTilePages.COARSE_TIER_8 && filledPages < maxFillingPerFrame
 					&& !warmSpent && tiles.hasWork(page)
 					&& (tiles.started(page) || inFlight < maxFillingPages)) {
-				if (tiles.fillSome(page, chunksPerVisit)) {
+				boolean any = false;
+				for (int pass = 0; pass < MAX_FILL_PASSES_PER_PAGE
+						&& !colorProvider.isWarmSpent() && tiles.hasWork(page); pass++) {
+					int paintedBefore = tiles.framePaints();
+					boolean progressed = tiles.fillSome(page, chunksPerVisit);
+					any |= progressed;
+					if (!progressed || tiles.framePaints() == paintedBefore) {
+						break;
+					}
+				}
+				if (any) {
 					filledPages++;
 				}
 			}
@@ -2218,7 +2244,7 @@ public final class WorldMapScreen extends Screen {
 		}
 	}
 
-	private static final int MAX_SPINNERS = 4;
+	private static final int MAX_SPINNERS = 1;
 
 	private static final int SPINNER_SIZE = 12;
 

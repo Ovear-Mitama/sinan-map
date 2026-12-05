@@ -119,7 +119,7 @@ public final class MinimapHud {
 	}
 
 	public void renderPreview(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-		render(graphics, deltaTracker);
+		render(graphics, deltaTracker, true);
 	}
 
 	public void zoomBy(double factor) {
@@ -137,6 +137,10 @@ public final class MinimapHud {
 	}
 
 	private void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		render(graphics, deltaTracker, Minecraft.getInstance().screen == null);
+	}
+
+	private void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, boolean allowWork) {
 		colorProvider.beginFrame();
 		if (!settings.enabled()) {
 			appeared = false;
@@ -226,9 +230,11 @@ public final class MinimapHud {
 		tiles.ensureWorld(MapStorage.currentRoot(minecraft));
 
 		updateViewRange(rect, playerX, playerZ, rotation, blocksPerGui);
-		colorProvider.beginWarm();
-		tiles.retryUnexplored(now);
-		warmVisible(layer, playerX, playerZ);
+		if (allowWork) {
+			colorProvider.beginWarm();
+			tiles.retryUnexplored(now);
+			warmVisible(layer, playerX, playerZ);
+		}
 
 		drawTerrain(graphics, rect, layer, playerX, playerZ, rotation, blocksPerGui, blocksPerDevice < 1.0);
 		drawWaypoints(graphics, rect, playerX, playerZ, rotation, guiScale, blocksPerDevice);
